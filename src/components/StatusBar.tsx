@@ -1,7 +1,11 @@
+import type { Mode } from './Editor'
 import type { GithubData } from '../lib/github'
 
-export default function StatusBar({ github }: { github: GithubData | null }) {
+type Props = { github: GithubData | null; mode: Mode }
+
+export default function StatusBar({ github, mode }: Props) {
   const v = (n?: number) => (n === undefined ? '--' : String(n))
+  const badge = mode === 'INSERT' ? 'bg-fg' : mode === 'COMMAND' ? 'bg-dim' : 'bg-accent'
 
   const items: [string, string][] = [
     ['REPOS', v(github?.repos)],
@@ -14,7 +18,7 @@ export default function StatusBar({ github }: { github: GithubData | null }) {
 
   return (
     <footer className="flex items-center gap-6 border-t border-line px-3 py-1 text-xs text-dim">
-      <span className="bg-accent px-2 font-bold text-bg">NORMAL</span>
+      <span className={`${badge} px-2 font-bold text-bg`}>{mode}</span>
       {items.map(([k, val]) => (
         <span key={k}>
           {k} <span className="text-fg">{val}</span>

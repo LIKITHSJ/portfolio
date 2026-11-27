@@ -5,6 +5,9 @@ import '@fontsource/ibm-plex-mono/500.css'
 import '@fontsource/ibm-plex-mono/700.css'
 import './index.css'
 import App from './App.tsx'
+import { applyTheme, currentTheme } from './lib/themes'
+
+applyTheme(currentTheme())
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

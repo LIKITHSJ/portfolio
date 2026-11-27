@@ -113,9 +113,14 @@ export default function ContribTree({ github }: { github: GithubData | null }) {
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const css = getComputedStyle(document.documentElement)
-    const accent = css.getPropertyValue('--color-accent').trim() || '#39ff88'
-    const dim = css.getPropertyValue('--color-dim').trim() || '#6b6b6b'
+    let accent = '#39ff88'
+let dim = '#6b6b6b'
+const readColors = () => {
+  const css = getComputedStyle(document.documentElement)
+  accent = css.getPropertyValue('--color-accent').trim() || accent
+  dim = css.getPropertyValue('--color-dim').trim() || dim
+}
+readColors()
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     const n = nodes.length
@@ -212,13 +217,20 @@ export default function ContribTree({ github }: { github: GithubData | null }) {
     if (still) render()
     else raf = requestAnimationFrame(tick)
 
-    const ro = new ResizeObserver(render)
-    ro.observe(wrap)
+   const ro = new ResizeObserver(render)
+ro.observe(wrap)
 
-    return () => {
-      cancelAnimationFrame(raf)
-      ro.disconnect()
-    }
+const onTheme = () => {
+  readColors()
+  render()
+}
+window.addEventListener('themechange', onTheme)
+
+return () => {
+  cancelAnimationFrame(raf)
+  ro.disconnect()
+  window.removeEventListener('themechange', onTheme)
+}
   }, [nodes, bounds, recent, dates])
 
   return (

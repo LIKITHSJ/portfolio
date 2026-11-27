@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import ContribTree from './components/ContribTree'
+import Editor, { type Mode } from './components/Editor'
 import Panel from './components/Panel'
 import StatusBar from './components/StatusBar'
 import Terminal from './components/Terminal'
@@ -6,6 +8,7 @@ import { useGithub } from './lib/github'
 
 export default function App() {
   const github = useGithub()
+  const [mode, setMode] = useState<Mode>('NORMAL')
 
   return (
     <div className="flex h-full flex-col">
@@ -28,12 +31,12 @@ export default function App() {
             <p className="text-dim">// webcam + hand tracking</p>
           </Panel>
           <Panel title="editor">
-            <p className="text-dim">// vim panel</p>
+            <Editor mode={mode} setMode={setMode} />
           </Panel>
         </div>
       </div>
 
-      <StatusBar github={github} />
+      <StatusBar github={github} mode={mode} />
     </div>
   )
 }
