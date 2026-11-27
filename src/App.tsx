@@ -1,3 +1,4 @@
+import ContribTree from './components/ContribTree'
 import Panel from './components/Panel'
 import StatusBar from './components/StatusBar'
 import Terminal from './components/Terminal'
@@ -15,7 +16,7 @@ export default function App() {
 
         <div className="grid min-h-0 grid-rows-2 gap-2">
           <Panel title="contributions">
-            <p className="text-dim">// github tree goes here</p>
+            <ContribTree github={github} />
           </Panel>
           <Panel title="terminal">
             <Terminal />
