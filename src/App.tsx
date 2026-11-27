@@ -1,9 +1,34 @@
+import Panel from './components/Panel'
+import StatusBar from './components/StatusBar'
+
 export default function App() {
   return (
-    <main className="flex h-full items-center justify-center">
-      <p className="text-green-400">
-        likhith@portfolio:~$ <span className="animate-pulse">█</span>
-      </p>
-    </main>
+    <div className="flex h-full flex-col">
+      <div className="grid min-h-0 flex-1 grid-cols-[260px_1fr_340px] gap-2 p-2">
+        <Panel title="projects">
+          <p className="text-dim">// project wheel goes here</p>
+        </Panel>
+
+        <div className="grid min-h-0 grid-rows-2 gap-2">
+          <Panel title="contributions">
+            <p className="text-dim">// github tree goes here</p>
+          </Panel>
+          <Panel title="terminal">
+            <p className="text-accent">likhith@portfolio:~$</p>
+          </Panel>
+        </div>
+
+        <div className="grid min-h-0 grid-rows-2 gap-2">
+          <Panel title="tracker">
+            <p className="text-dim">// webcam + hand tracking</p>
+          </Panel>
+          <Panel title="editor">
+            <p className="text-dim">// vim panel</p>
+          </Panel>
+        </div>
+      </div>
+
+      <StatusBar />
+    </div>
   )
 }

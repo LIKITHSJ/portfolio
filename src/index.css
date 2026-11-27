@@ -2,15 +2,19 @@
 
 @theme {
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-bg: #050505;
+  --color-fg: #d4d4d4;
+  --color-dim: #6b6b6b;
+  --color-line: #262626;
+  --color-accent: #39ff88;
 }
-
 html, body, #root {
   height: 100%;
   margin: 0;
 }
 
 body {
-  background: #000;
-  color: #d4d4d4;
+  background: var(--color-bg);
+  color: var(--color-fg);
   font-family: var(--font-mono);
 }
