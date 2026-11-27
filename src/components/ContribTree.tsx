@@ -1,12 +1,22 @@
 import { useEffect, useMemo, useRef } from 'react'
 import type { GithubData } from '../lib/github'
 
-type Seg = {
-  x1: number; y1: number; x2: number; y2: number
-  angle: number; len: number; depth: number; kids: number
+
+const SEED = 1337          
+const LEADER_JITTER = 0.35 
+const SIDE_MIN = 0.45      
+const SIDE_RAND = 0.45    
+const GROW_MS = 3000       
+
+type TreeNode = {
+  parent: number
+  angle: number
+  len: number
+  depth: number
+  kids: number
+  weight: number // number of branches growing from this one (incl. itself)
 }
 
-// seeded random → the tree looks the same on every visit
 function mulberry32(seed: number) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0
@@ -16,27 +26,54 @@ function mulberry32(seed: number) {
   }
 }
 
-function buildTree(n: number): Seg[] {
-  const rand = mulberry32(1337)
-  const segs: Seg[] = []
-  if (n <= 0) return segs
-  segs.push({ x1: 0, y1: 0, x2: 0, y2: -1, angle: -Math.PI / 2, len: 1, depth: 0, kids: 0 })
+function buildTree(n: number): TreeNode[] {
+  const rand = mulberry32(SEED)
+  const nodes: TreeNode[] = []
+  if (n <= 0) return nodes
+  nodes.push({ parent: -1, angle: -Math.PI / 2, len: 1, depth: 0, kids: 0, weight: 1 })
 
   for (let i = 1; i < n; i++) {
-    const open = segs.filter((s) => s.kids < 2)
-    const p = open[Math.floor(rand() * open.length)]
-    const side = p.kids === 0 ? -1 : 1
-    let angle = p.angle + side * (0.25 + rand() * 0.45)
-    angle = Math.max(-Math.PI + 0.25, Math.min(-0.25, angle)) // never grow downward
-    const len = p.len * (0.75 + rand() * 0.12)
-    segs.push({
-      x1: p.x2, y1: p.y2,
-      x2: p.x2 + Math.cos(angle) * len, y2: p.y2 + Math.sin(angle) * len,
-      angle, len, depth: p.depth + 1, kids: 0,
-    })
+    const open: number[] = []
+    for (let j = 0; j < nodes.length; j++) if (nodes[j].kids < 2) open.push(j)
+    const pi = open[Math.floor(rand() * open.length)]
+    const p = nodes[pi]
+
+    let angle: number
+    let len: number
+    if (p.kids === 0) {
+      // leader: keeps growing roughly the same direction
+      angle = p.angle + (rand() - 0.5) * LEADER_JITTER
+      len = p.len * (0.82 + rand() * 0.1)
+    } else {
+      // side branch: splits off left or right
+      angle = p.angle + (rand() < 0.5 ? -1 : 1) * (SIDE_MIN + rand() * SIDE_RAND)
+      len = p.len * (0.68 + rand() * 0.12)
+    }
+    angle = Math.max(-Math.PI + 0.2, Math.min(-0.2, angle)) // never grow downward
+
+    nodes.push({ parent: pi, angle, len, depth: p.depth + 1, kids: 0, weight: 1 })
     p.kids++
   }
-  return segs
+
+  // children come after parents, so walk backwards to sum weights
+  for (let i = nodes.length - 1; i > 0; i--) nodes[nodes[i].parent].weight += nodes[i].weight
+  return nodes
+}
+
+function layout(nodes: TreeNode[], t: number, sway: number) {
+  const n = nodes.length
+  const x1 = new Float64Array(n), y1 = new Float64Array(n)
+  const x2 = new Float64Array(n), y2 = new Float64Array(n)
+  for (let i = 0; i < n; i++) {
+    const nd = nodes[i]
+    const sx = nd.parent < 0 ? 0 : x2[nd.parent]
+    const sy = nd.parent < 0 ? 0 : y2[nd.parent]
+    const a = nd.angle + sway * Math.sin(t * 0.0011 + nd.depth * 0.7) * 0.018 * nd.depth
+    x1[i] = sx; y1[i] = sy
+    x2[i] = sx + Math.cos(a) * nd.len
+    y2[i] = sy + Math.sin(a) * nd.len
+  }
+  return { x1, y1, x2, y2 }
 }
 
 export default function ContribTree({ github }: { github: GithubData | null }) {
@@ -44,16 +81,22 @@ export default function ContribTree({ github }: { github: GithubData | null }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   const total = github?.contributions ?? 0
-  const segs = useMemo(() => buildTree(total), [total])
+  const nodes = useMemo(() => buildTree(total), [total])
 
   const bounds = useMemo(() => {
+    const L = layout(nodes, 0, 0)
     let minX = 0, maxX = 0, minY = 0
-    for (const s of segs) {
-      minX = Math.min(minX, s.x2); maxX = Math.max(maxX, s.x2); minY = Math.min(minY, s.y2)
+    for (let i = 0; i < nodes.length; i++) {
+      minX = Math.min(minX, L.x2[i]); maxX = Math.max(maxX, L.x2[i]); minY = Math.min(minY, L.y2[i])
     }
     return { minX, maxX, minY }
-  }, [segs])
+  }, [nodes])
 
+  // one date per commit, oldest first → label while growing
+  const dates = useMemo(
+    () => (github ? github.days.flatMap((d) => Array.from({ length: d.contributionCount }, () => d.date)) : []),
+    [github],
+  )
   const recent = useMemo(
     () => (github ? github.days.slice(-30).reduce((sum, d) => sum + d.contributionCount, 0) : 0),
     [github],
@@ -66,15 +109,18 @@ export default function ContribTree({ github }: { github: GithubData | null }) {
   useEffect(() => {
     const wrap = wrapRef.current
     const canvas = canvasRef.current
-    if (!wrap || !canvas || !segs.length) return
+    if (!wrap || !canvas || !nodes.length) return
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
     const css = getComputedStyle(document.documentElement)
     const accent = css.getPropertyValue('--color-accent').trim() || '#39ff88'
     const dim = css.getPropertyValue('--color-dim').trim() || '#6b6b6b'
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-    let progress = 0
+    const n = nodes.length
+    let progress = still ? 1 : 0
+    let time = 0
     let start = 0
     let raf = 0
 
@@ -90,40 +136,81 @@ export default function ContribTree({ github }: { github: GithubData | null }) {
       ctx.clearRect(0, 0, w, h)
 
       const { minX, maxX, minY } = bounds
-      const scale = Math.min((w - 24) / (maxX - minX || 1), (h - 48) / (-minY || 1))
+      const scale = Math.min((w - 20) / (maxX - minX || 1), (h - 70) / (-minY || 1))
       const ox = w / 2 - ((minX + maxX) / 2) * scale
-      const oy = h - 6
+      const oy = h - 18
 
-      const shown = Math.floor(progress * segs.length)
+      const L = layout(nodes, time, still ? 0 : 1)
+      const shown = Math.max(1, Math.floor(progress * n))
+
+      // ground
+      ctx.setLineDash([2, 5])
+      ctx.strokeStyle = dim
+      ctx.lineWidth = 1
+      ctx.globalAlpha = 0.6
+      ctx.beginPath()
+      ctx.moveTo(ox - scale * 0.9, oy + 0.5)
+      ctx.lineTo(ox + scale * 0.9, oy + 0.5)
+      ctx.stroke()
+      ctx.setLineDash([])
+
+      // branches
       ctx.lineCap = 'round'
-
+      const hasChild = new Uint8Array(n)
       for (let i = 0; i < shown; i++) {
-        const s = segs[i]
-        const isRecent = i >= segs.length - recent
-        ctx.strokeStyle = isRecent ? accent : dim
-        ctx.lineWidth = Math.max(0.6, 2.8 - s.depth * 0.3)
-        ctx.beginPath()
-        ctx.moveTo(ox + s.x1 * scale, oy + s.y1 * scale)
-        ctx.lineTo(ox + s.x2 * scale, oy + s.y2 * scale)
-        ctx.stroke()
+        const nd = nodes[i]
+        if (nd.parent >= 0) hasChild[nd.parent] = 1
+        const isRecent = i >= n - recent
 
-        if (s.kids === 0) {
-          ctx.fillStyle = isRecent ? accent : dim
-          ctx.beginPath()
-          ctx.arc(ox + s.x2 * scale, oy + s.y2 * scale, 1.6, 0, Math.PI * 2)
-          ctx.fill()
-        }
+        const ax = ox + L.x1[i] * scale, ay = oy + L.y1[i] * scale
+        const bx = ox + L.x2[i] * scale, by = oy + L.y2[i] * scale
+        const bend = (i % 2 ? 1 : -1) * 0.12
+        const cx = (ax + bx) / 2 - (by - ay) * bend
+        const cy = (ay + by) / 2 + (bx - ax) * bend
+
+        ctx.strokeStyle = isRecent ? accent : dim
+        ctx.globalAlpha = isRecent ? 1 : 0.85
+        ctx.lineWidth = Math.min(7, Math.max(0.7, Math.sqrt(nd.weight) * 0.55))
+        ctx.beginPath()
+        ctx.moveTo(ax, ay)
+        ctx.quadraticCurveTo(cx, cy, bx, by)
+        ctx.stroke()
       }
+
+      // tips (glowing + pulsing if recent)
+      ctx.globalAlpha = 1
+      for (let i = 0; i < shown; i++) {
+        if (hasChild[i]) continue
+        const isRecent = i >= n - recent
+        const r = isRecent ? 2 + 0.6 * Math.sin(time * 0.003 + i) : 1.3
+        ctx.fillStyle = isRecent ? accent : dim
+        ctx.shadowColor = accent
+        ctx.shadowBlur = isRecent ? 8 : 0
+        ctx.beginPath()
+        ctx.arc(ox + L.x2[i] * scale, oy + L.y2[i] * scale, r, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.shadowBlur = 0
+
+      // timeline label
+      const label = progress < 1 ? (dates[Math.min(dates.length - 1, shown - 1)] ?? '') : 'today'
+      ctx.font = '11px "IBM Plex Mono", monospace'
+      ctx.fillStyle = dim
+      ctx.textAlign = 'right'
+      ctx.fillText(label, w - 2, h - 4)
     }
 
     const tick = (now: number) => {
       if (!start) start = now
-      const t = Math.min(1, (now - start) / 2500)
-      progress = 1 - Math.pow(1 - t, 3) // ease-out
+      const t = Math.min(1, (now - start) / GROW_MS)
+      progress = 1 - Math.pow(1 - t, 3)
+      time = now
       render()
-      if (t < 1) raf = requestAnimationFrame(tick)
+      raf = requestAnimationFrame(tick)
     }
-    raf = requestAnimationFrame(tick)
+
+    if (still) render()
+    else raf = requestAnimationFrame(tick)
 
     const ro = new ResizeObserver(render)
     ro.observe(wrap)
@@ -132,7 +219,7 @@ export default function ContribTree({ github }: { github: GithubData | null }) {
       cancelAnimationFrame(raf)
       ro.disconnect()
     }
-  }, [segs, bounds, recent])
+  }, [nodes, bounds, recent, dates])
 
   return (
     <div ref={wrapRef} className="relative h-full w-full">
