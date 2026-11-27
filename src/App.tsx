@@ -1,8 +1,11 @@
 import Panel from './components/Panel'
 import StatusBar from './components/StatusBar'
 import Terminal from './components/Terminal'
+import { useGithub } from './lib/github'
 
 export default function App() {
+  const github = useGithub()
+
   return (
     <div className="flex h-full flex-col">
       <div className="grid min-h-0 flex-1 grid-cols-[260px_1fr_340px] gap-2 p-2">
@@ -29,7 +32,7 @@ export default function App() {
         </div>
       </div>
 
-      <StatusBar />
+      <StatusBar github={github} />
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { links, profile, projects } from '../data/profile'
+import { fetchGithub } from '../lib/github'
 
 type Line = { id: number; content: ReactNode }
 
@@ -51,6 +52,7 @@ export default function Terminal() {
           '  ls projects/      list my projects',
           '  cat <project>     project details',
           '  ls links/         where to find me',
+          '  fetch [user]      github stats (default: me)',
           '  clear             clear the screen',
         )
         break
@@ -78,6 +80,23 @@ export default function Terminal() {
         const p = projects.find((x) => x.slug === arg)
         if (!p) print(<span className="text-red-400">cat: {arg || '(missing name)'}: try ls projects/</span>)
         else print(<span className="text-accent">{p.name}</span>, p.tag, p.detail, <A href={p.url}>{p.url}</A>)
+        break
+      }
+
+      case 'fetch': {
+        const user = args[0] || 'LIKITHSJ'
+        print(<span className="text-dim">fetching {user}...</span>)
+        fetchGithub(user)
+          .then((d) =>
+            print(
+              <span className="text-accent">{d.name ?? d.login} (@{d.login})</span>,
+              `repos      ${d.repos}`,
+              `stars      ${d.stars}`,
+              `followers  ${d.followers}`,
+              `commits    ${d.contributions} (last year)`,
+            ),
+          )
+          .catch((e: Error) => print(<span className="text-red-400">fetch: {e.message}</span>))
         break
       }
 
