@@ -1,5 +1,6 @@
 import Panel from './components/Panel'
 import StatusBar from './components/StatusBar'
+import Terminal from './components/Terminal'
 
 export default function App() {
   return (
@@ -14,7 +15,7 @@ export default function App() {
             <p className="text-dim">// github tree goes here</p>
           </Panel>
           <Panel title="terminal">
-            <p className="text-accent">likhith@portfolio:~$</p>
+            <Terminal />
           </Panel>
         </div>
 
