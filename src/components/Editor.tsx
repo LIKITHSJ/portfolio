@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { applyTheme, currentTheme, themes } from '../lib/themes'
 
 export type Mode = 'NORMAL' | 'INSERT' | 'COMMAND'
@@ -30,10 +30,26 @@ export default function Editor({ mode, setMode }: Props) {
 
   const lineCount = text.split('\n').length
 
+  // keep the theme name in sync if the theme changes from somewhere else
+  useEffect(() => {
+    const onTheme = () => setTheme(currentTheme())
+    window.addEventListener('themechange', onTheme)
+    return () => window.removeEventListener('themechange', onTheme)
+  }, [])
+
   const toNormal = () => {
     setMode('NORMAL')
     setCmd('')
     requestAnimationFrame(() => areaRef.current?.focus())
+  }
+
+  const switchTheme = (name: string) => {
+    if (applyTheme(name)) {
+      setTheme(name)
+      setMsg(`colorscheme ${name}`)
+    } else {
+      setMsg(`E185: Cannot find color scheme '${name}'`)
+    }
   }
 
   const execute = (raw: string) => {
@@ -43,10 +59,7 @@ export default function Editor({ mode, setMode }: Props) {
       case 'colorscheme':
       case 'colo':
         if (!arg) setMsg(`${theme}  (available: ${names.join(', ')})`)
-        else if (applyTheme(arg)) {
-          setTheme(arg)
-          setMsg(`colorscheme ${arg}`)
-        } else setMsg(`E185: Cannot find color scheme '${arg}'`)
+        else switchTheme(arg)
         break
       case 'w':
       case 'wq':
@@ -64,7 +77,6 @@ export default function Editor({ mode, setMode }: Props) {
         setMsg(':colorscheme <name> · :e! revert · i insert · Esc normal')
         break
       case '':
-      case undefined:
         setMsg('')
         break
       default:
@@ -100,6 +112,15 @@ export default function Editor({ mode, setMode }: Props) {
     }
   }
 
+  const onAreaBlur = () => {
+    if (mode === 'INSERT') setMode('NORMAL')
+  }
+
+  const onCmdBlur = () => {
+    setMode('NORMAL')
+    setCmd('')
+  }
+
   return (
     <div className="flex h-full flex-col">
       <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -113,7 +134,7 @@ export default function Editor({ mode, setMode }: Props) {
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onAreaKey}
-          onBlur={() => mode === 'INSERT' && setMode('NORMAL')}
+          onBlur={onAreaBlur}
           onScroll={(e) => {
             if (gutterRef.current) gutterRef.current.scrollTop = e.currentTarget.scrollTop
           }}
@@ -133,12 +154,10 @@ export default function Editor({ mode, setMode }: Props) {
               value={cmd}
               onChange={(e) => setCmd(e.target.value)}
               onKeyDown={onCmdKey}
-              onBlur={() => {
-                setMode('NORMAL')
-                setCmd('')
-              }}
+              onBlur={onCmdBlur}
               spellCheck={false}
               autoComplete="off"
+              autoCapitalize="off"
               className="flex-1 bg-transparent text-fg outline-none"
             />
           </>
@@ -150,6 +169,18 @@ export default function Editor({ mode, setMode }: Props) {
             <span className="ml-auto text-dim">{theme}</span>
           </>
         )}
+      </div>
+
+      <div className="mt-2 flex flex-wrap gap-2 lg:hidden">
+        {names.map((n) => (
+          <button
+            key={n}
+            onClick={() => switchTheme(n)}
+            className={`border px-2 py-0.5 text-xs ${n === theme ? 'border-accent text-accent' : 'border-line text-dim'}`}
+          >
+            {n}
+          </button>
+        ))}
       </div>
     </div>
   )

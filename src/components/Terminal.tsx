@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import { links, profile, projects } from '../data/profile'
 import { fetchGithub } from '../lib/github'
 
+const IS_TOUCH = window.matchMedia('(pointer: coarse)').matches
 type Line = { id: number; content: ReactNode }
 
 const PROMPT = 'likhith@portfolio:~$'
@@ -20,11 +21,12 @@ export default function Terminal() {
   const [history, setHistory] = useState<string[]>([])
   const [hIndex, setHIndex] = useState(-1)
   const idRef = useRef(1)
-  const bottomRef = useRef<HTMLDivElement>(null)
+  const boxRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ block: 'end' })
+    useEffect(() => {
+    const box = boxRef.current
+    if (box) box.scrollTop = box.scrollHeight 
   }, [lines])
 
   const print = (...contents: ReactNode[]) => {
@@ -133,8 +135,8 @@ export default function Terminal() {
     }
   }
 
-  return (
-    <div className="h-full overflow-y-auto" onClick={() => inputRef.current?.focus()}>
+    return (
+    <div ref={boxRef} className="h-full overflow-y-auto" onClick={() => inputRef.current?.focus()}>
       {lines.map((l) => (
         <div key={l.id} className="whitespace-pre-wrap leading-relaxed">{l.content}</div>
       ))}
@@ -145,13 +147,27 @@ export default function Terminal() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={onKeyDown}
-          autoFocus
+          autoFocus={!IS_TOUCH}
           spellCheck={false}
           autoComplete="off"
-          className="flex-1 bg-transparent text-fg caret-accent outline-none"
+          autoCapitalize="off"
+          className="min-w-0 flex-1 bg-transparent text-fg caret-accent outline-none"
         />
       </div>
-      <div ref={bottomRef} />
+      <div className="mt-2 flex flex-wrap gap-2 lg:hidden">
+        {['help', 'whoami', 'ls projects/', 'ls links/', 'fetch', 'clear'].map((c) => (
+          <button
+            key={c}
+            onClick={(e) => {
+              e.stopPropagation()
+              run(c)
+            }}
+            className="border border-line px-2 py-0.5 text-xs text-accent"
+          >
+            {c}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

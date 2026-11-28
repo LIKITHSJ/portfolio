@@ -12,26 +12,27 @@ export default function App() {
   const [mode, setMode] = useState<Mode>('NORMAL')
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="grid min-h-0 flex-1 grid-cols-[260px_1fr_340px] gap-2 p-2">
-        <Panel title="projects">
+    <div className="flex min-h-full flex-col lg:h-full">
+      <div className="grid flex-1 grid-cols-1 gap-2 p-2 lg:min-h-0 lg:grid-cols-[260px_1fr_340px]">
+        <Panel title="projects" className="h-[440px] lg:h-auto">
           <ProjectWheel />
         </Panel>
 
-        <div className="grid min-h-0 grid-rows-2 gap-2">
-          <Panel title="contributions">
+        {/* on phones this column comes first: tree + terminal */}
+        <div className="order-first grid gap-2 lg:order-none lg:min-h-0 lg:grid-rows-2">
+          <Panel title="contributions" className="h-[320px] lg:h-auto">
             <ContribTree github={github} />
           </Panel>
-          <Panel title="terminal">
+          <Panel title="terminal" className="h-[380px] lg:h-auto">
             <Terminal />
           </Panel>
         </div>
 
-        <div className="grid min-h-0 grid-rows-2 gap-2">
-          <Panel title="tracker">
+        <div className="grid gap-2 lg:min-h-0 lg:grid-rows-2">
+          <Panel title="tracker" className="h-[200px] lg:h-auto">
             <p className="text-dim">// webcam + hand tracking</p>
           </Panel>
-          <Panel title="editor">
+          <Panel title="editor" className="h-[400px] lg:h-auto">
             <Editor mode={mode} setMode={setMode} />
           </Panel>
         </div>

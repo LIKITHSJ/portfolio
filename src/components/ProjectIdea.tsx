@@ -126,8 +126,10 @@ export default function ProjectIdea({ project, onClose }: Props) {
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
-          <div ref={wrapRef} className="relative h-80 border border-line">
-            <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
+                    <div className="overflow-x-auto border border-line">
+            <div ref={wrapRef} className="relative h-80 min-w-[720px]">
+              <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
+            </div>
           </div>
           <div className="mt-2 min-h-5 text-xs">
             <span className="text-accent">› </span>
@@ -159,7 +161,7 @@ export default function ProjectIdea({ project, onClose }: Props) {
           </div>
         </div>
 
-        <footer className="flex items-center justify-between border-t border-line px-4 py-2">
+        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2">
           <span>
             <span className="text-accent">likhith@portfolio:~$</span> open github repo?{' '}
             <span className="text-dim">[y/n]</span> <span className="animate-pulse">█</span>
