@@ -3,8 +3,12 @@ type Ctx = CanvasRenderingContext2D
 type P = { x: number; y: number }
 export type Scene = { length: number; draw: (ctx: Ctx, w: number, h: number, t: number, c: Colors) => string }
 
+// narrow = phone layout (matches Tailwind's sm breakpoint)
+const NARROW = 640
+
 // ── helpers ──
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 const seg = (t: number, a: number, b: number) => clamp01((t - a) / (b - a))
 const ease = (v: number) => 1 - Math.pow(1 - clamp01(v), 3)
 const inOut = (v: number) => (v < 0.5 ? 2 * v * v : 1 - Math.pow(-2 * v + 2, 2) / 2)
@@ -64,17 +68,19 @@ function box(ctx: Ctx, x: number, y: number, w: number, h: number, color: string
   ctx.strokeRect(x + 0.5, y + 0.5, w, h)
 }
 
-// position of something travelling from → to between times a and b
 function hop(t: number, a: number, b: number, from: P, to: P): P | null {
   if (t < a || t > b) return null
   return lerp(from, to, inOut(seg(t, a, b)))
 }
 
-// ── Revive-Link: SOS through a self-healing LoRa mesh ──
+// ── Revive-Link ──
 const revive: Scene = {
   length: 16,
   draw(ctx, w, h, t, c) {
-    const S = (x: number, y: number): P => ({ x: 60 + x * (w - 120), y: 40 + y * (h - 90) })
+    const narrow = w < NARROW
+    // wide: flow left → right · narrow: flow top → bottom
+    const S = (x: number, y: number): P =>
+      narrow ? { x: 40 + y * (w - 80), y: 50 + x * (h - 110) } : { x: 60 + x * (w - 120), y: 40 + y * (h - 90) }
     const N = {
       tower: S(0, 0.02),
       sos: S(0, 0.85),
@@ -101,7 +107,6 @@ const revive: Scene = {
     if (Math.floor(t * 2.5) % 2 === 0) text(ctx, '✕', tw.x + 18, tw.y, c.red, 14, 'center', true)
     text(ctx, 'cell network down', tw.x + 32, tw.y, c.dim, 11, 'left')
 
-    // mesh links
     for (const [a, b] of links) line(ctx, N[a], N[b], c.dim, 1, [3, 5])
 
     // RREQ flood
@@ -113,14 +118,14 @@ const revive: Scene = {
       }
     }
 
-    // RREP: first route
+    // RREP route
     if (t >= 5.5) {
       ctx.globalAlpha = failed ? Math.max(0.15, 1 - seg(t, 8, 10)) : 1
       path(ctx, [...P1].reverse().map((n) => N[n]), seg(t, 5.5, 6.8), failed ? c.red : c.accent, 2)
       ctx.globalAlpha = 1
     }
 
-    // self-healing: new route discovery from r1
+    // self-healing
     if (t >= 8.8 && t < 10.2) {
       const p = seg(t, 8.8, 9.8)
       if (p < 1) ring(ctx, N.r1, 8 + p * 50, c.accent, (1 - p) * 0.7)
@@ -144,7 +149,10 @@ const revive: Scene = {
       dot(ctx, p, isSos ? 5 + Math.sin(t * 8) * 1.5 : 5, color, isSos || k === 'base' ? 10 : 0)
       text(ctx, nodeLabel[k], p.x, p.y + 18, c.dim, 10)
     }
-    if (t >= 1.5) text(ctx, 'GPS 12.97°N 77.59°E', N.sos.x - 6, N.sos.y - 18, c.red, 10, 'left')
+    if (t >= 1.5) {
+      if (narrow) text(ctx, 'GPS 12.97°N 77.59°E', N.sos.x + 6, N.sos.y - 18, c.red, 10, 'right')
+      else text(ctx, 'GPS 12.97°N 77.59°E', N.sos.x - 6, N.sos.y - 18, c.red, 10, 'left')
+    }
 
     // encrypted packet
     const pk =
@@ -172,7 +180,7 @@ const revive: Scene = {
     // base station OLED
     if (t >= 12.9) {
       ctx.globalAlpha = seg(t, 12.9, 13.4)
-      const bx = N.base.x - 190
+      const bx = narrow ? clamp(N.base.x - 87, 4, w - 179) : N.base.x - 190
       const by = N.base.y - 95
       box(ctx, bx, by, 175, 62, c.accent)
       text(ctx, 'SOS RECEIVED', bx + 10, by + 14, c.accent, 11, 'left', true)
@@ -194,21 +202,25 @@ const revive: Scene = {
   },
 }
 
-// ── IoT Fort: Zero Trust gateway ──
+// ── IoT Fort ──
 const iot: Scene = {
   length: 15,
   draw(ctx, w, h, t, c) {
-    const S = (x: number, y: number): P => ({ x: 60 + x * (w - 120), y: 40 + y * (h - 90) })
+    const narrow = w < NARROW
+    const S = (x: number, y: number): P =>
+      narrow ? { x: 50 + y * (w - 100), y: 50 + x * (h - 110) } : { x: 60 + x * (w - 120), y: 40 + y * (h - 90) }
     const dev = { pir: S(0, 0.12), cam: S(0, 0.5), unk: S(0, 0.88) }
     type D = keyof typeof dev
-    const devLabel: Record<D, string> = { pir: 'sensor · pir-01', cam: 'camera · cam-02', unk: 'unknown device' }
+    const devLabel: Record<D, string> = narrow
+      ? { pir: 'pir-01', cam: 'cam-02', unk: 'unknown' }
+      : { pir: 'sensor · pir-01', cam: 'camera · cam-02', unk: 'unknown device' }
     const gw = S(0.5, 0.5)
     const GW = 210
     const GH = 120
     const gx = gw.x - GW / 2
     const gy = gw.y - GH / 2
-    const gin = { x: gx, y: gw.y }
-    const gout = { x: gx + GW, y: gw.y }
+    const gin = narrow ? { x: gw.x, y: gy } : { x: gx, y: gw.y }
+    const gout = narrow ? { x: gw.x, y: gy + GH } : { x: gx + GW, y: gw.y }
     const app = S(1, 0.5)
 
     const rounds = [
@@ -222,22 +234,22 @@ const iot: Scene = {
     const allow = r.idOk && r.timeOk
 
     // devices
-    text(ctx, 'peripheral devices', dev.pir.x - 6, dev.pir.y - 24, c.dim, 10, 'left')
+    if (narrow) text(ctx, 'peripheral devices', w / 2, 12, c.dim, 10)
+    else text(ctx, 'peripheral devices', dev.pir.x - 6, dev.pir.y - 24, c.dim, 10, 'left')
     for (const k of Object.keys(dev) as D[]) {
       line(ctx, dev[k], gin, c.dim, 1, [3, 5])
       dot(ctx, dev[k], 5, k === 'unk' ? c.red : c.fg)
-      text(ctx, devLabel[k], dev[k].x - 6, dev[k].y + 16, c.dim, 10, 'left')
+      if (narrow) text(ctx, devLabel[k], dev[k].x, dev[k].y - 16, c.dim, 10)
+      else text(ctx, devLabel[k], dev[k].x - 6, dev[k].y + 16, c.dim, 10, 'left')
     }
     line(ctx, gout, app, c.dim, 1, [3, 5])
 
-    // active device pulses
     const src = dev[r.from]
     if (lt < 1.2) {
       const p = (lt % 0.6) / 0.6
       ring(ctx, src, 6 + p * 20, c.accent, 1 - p)
     }
 
-    // request packet
     const pk = hop(t, R * 5 + 1, R * 5 + 2.2, src, gin)
     if (pk) {
       dot(ctx, pk, 4, c.accent, 10)
@@ -256,18 +268,18 @@ const iot: Scene = {
     }
     if (lt >= 3.3) text(ctx, allow ? 'ALLOW' : 'DENY', gx + 10, gy + 98, allow ? c.accent : c.red, 13, 'left', true)
 
-    // deny shield
+    // deny shield (left side on wide, top side on narrow)
     if (!allow && lt >= 3.3) {
       ctx.strokeStyle = c.red
       ctx.lineWidth = 2
       ctx.globalAlpha = 1 - seg(lt, 3.3, 5)
       ctx.beginPath()
-      ctx.arc(gin.x, gin.y, 18, Math.PI * 0.6, Math.PI * 1.4)
+      if (narrow) ctx.arc(gin.x, gin.y, 18, Math.PI * 1.1, Math.PI * 1.9)
+      else ctx.arc(gin.x, gin.y, 18, Math.PI * 0.6, Math.PI * 1.4)
       ctx.stroke()
       ctx.globalAlpha = 1
     }
 
-    // allow → appliance
     const fw = allow ? hop(t, R * 5 + 3.5, R * 5 + 4.3, gout, app) : null
     if (fw) dot(ctx, fw, 4, c.accent, 10)
     const lit = allow && lt >= 4.3
@@ -291,22 +303,26 @@ const iot: Scene = {
   },
 }
 
-// ── Evasight: evasion attacks vs. a calibrated detector ──
+// ── Evasight ──
 const evasight: Scene = {
   length: 17,
   draw(ctx, w, h, t, c) {
+    const narrow = w < NARROW
     const n = 10
     const base = [0.5, 0.8, 0.3, 0.6, 0.9, 0.4, 0.7, 0.35, 0.55, 0.65]
-    const bx = 40
-    const by = 60
-    const bw = w * 0.36
-    const bh = h - 130
+    const bx = narrow ? 20 : 40
+    const by = narrow ? 40 : 60
+    const bw = narrow ? w * 0.55 : w * 0.36
+    const bh = narrow ? 150 : h - 130
     const pad = ease(seg(t, 3, 6.5))
     const barW = bw / 22
     const gap = barW * 0.6 + pad * barW * 0.7
 
     // packet bars
-    text(ctx, t < 3 ? 'attack flow · packet sizes' : 'attack engine: +padding +delay (budget ε)', bx, by - 24, t < 3 ? c.dim : c.accent, 10, 'left')
+    const barTitle = narrow
+      ? t < 3 ? 'packet sizes' : 'attack: +pad +delay (ε)'
+      : t < 3 ? 'attack flow · packet sizes' : 'attack engine: +padding +delay (budget ε)'
+    text(ctx, barTitle, bx, by - 24, t < 3 ? c.dim : c.accent, 10, 'left')
     ctx.globalAlpha = seg(t, 0, 1)
     for (let i = 0; i < n; i++) {
       const x = bx + i * (barW + gap)
@@ -323,11 +339,10 @@ const evasight: Scene = {
     line(ctx, { x: bx, y: by + bh }, { x: bx + bw, y: by + bh }, c.dim)
     text(ctx, 'time →', bx + bw, by + bh + 14, c.dim, 9, 'right')
 
-    // IDS meter (example flow)
-    const mx = w * 0.47
+    // IDS meter
+    const mx = narrow ? w * 0.78 : w * 0.47
     const mw = 14
-    const s =
-      t < 1 ? 0 : t < 2.5 ? 0.97 * ease(seg(t, 1, 2.5)) : t < 7 ? 0.97 : 0.97 - 0.56 * ease(seg(t, 7, 8.5))
+    const s = t < 1 ? 0 : t < 2.5 ? 0.97 * ease(seg(t, 1, 2.5)) : t < 7 ? 0.97 : 0.97 - 0.56 * ease(seg(t, 7, 8.5))
     text(ctx, 'IDS · XGBoost', mx + mw / 2, by - 24, c.dim, 10)
     box(ctx, mx, by, mw, bh, c.dim)
     const fillH = s * bh
@@ -336,13 +351,13 @@ const evasight: Scene = {
     const thY = by + bh * 0.5
     line(ctx, { x: mx - 6, y: thY }, { x: mx + mw + 6, y: thY }, c.fg, 1, [2, 3])
     text(ctx, '0.5', mx - 10, thY, c.dim, 9, 'right')
-    if (s > 0) text(ctx, s.toFixed(2), mx + mw + 10, by + bh - fillH, c.fg, 10, 'left')
+    if (s > 0) text(ctx, s.toFixed(2), mx + mw + 6, by + bh - fillH, c.fg, 10, 'left')
     if (t >= 1) text(ctx, s >= 0.5 ? 'MALICIOUS' : 'looks benign', mx + mw / 2, by + bh + 16, s >= 0.5 ? c.red : c.accent, 10, 'center', true)
     if (t >= 7) text(ctx, 'example flow', mx + mw / 2, by + bh + 30, c.dim, 9)
 
-    // real results
-    const tx = w * 0.6
-    const ty = by - 24
+    // real results (below on narrow, right side on wide)
+    const tx = narrow ? 20 : w * 0.6
+    const ty = narrow ? by + bh + 60 : by - 24
     if (t >= 8.5) {
       text(ctx, 'real results · evasion at ε = 1.0', tx, ty, c.accent, 10, 'left')
       const rows: [string, string][] = [['CIC-IDS2017', '0.15%'], ['UNSW-NB15', '5.46%'], ['CSE-CIC-IDS2018', '0.04%']]

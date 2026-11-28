@@ -105,7 +105,7 @@ export default function ProjectIdea({ project, onClose }: Props) {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-2 backdrop-blur-sm sm:p-4"
       onClick={onClose}
       onPointerDown={stop}
       onPointerMove={stop}
@@ -115,21 +115,20 @@ export default function ProjectIdea({ project, onClose }: Props) {
         role="dialog"
         aria-modal="true"
         aria-label={`${project.name} idea`}
-        className="flex max-h-[92vh] w-full max-w-4xl flex-col border border-line bg-bg text-sm text-fg"
+        className="flex max-h-[94vh] w-full max-w-4xl flex-col border border-line bg-bg text-sm text-fg"
         onClick={stop}
       >
         <header className="flex items-center justify-between border-b border-line px-3 py-1 text-xs text-dim">
-          <span>[ ~/projects/{project.slug}/IDEA.md ]</span>
-          <button onClick={onClose} className="hover:text-accent">
+          <span className="truncate">[ ~/projects/{project.slug}/IDEA.md ]</span>
+          <button onClick={onClose} className="ml-2 shrink-0 hover:text-accent">
             esc ✕
           </button>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">
-                    <div className="overflow-x-auto border border-line">
-            <div ref={wrapRef} className="relative h-80 min-w-[720px]">
-              <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
-            </div>
+        <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
+          {/* taller + portrait on phones, landscape on laptops */}
+          <div ref={wrapRef} className="relative h-[470px] border border-line sm:h-80">
+            <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
           </div>
           <div className="mt-2 min-h-5 text-xs">
             <span className="text-accent">› </span>
@@ -167,10 +166,10 @@ export default function ProjectIdea({ project, onClose }: Props) {
             <span className="text-dim">[y/n]</span> <span className="animate-pulse">█</span>
           </span>
           <span className="flex gap-2">
-            <button onClick={openRepo} className="border border-accent px-2 text-accent hover:bg-accent hover:text-bg">
+            <button onClick={openRepo} className="border border-accent px-3 py-0.5 text-accent hover:bg-accent hover:text-bg">
               y
             </button>
-            <button onClick={onClose} className="border border-line px-2 text-dim hover:text-fg">
+            <button onClick={onClose} className="border border-line px-3 py-0.5 text-dim hover:text-fg">
               n
             </button>
           </span>
