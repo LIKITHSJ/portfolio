@@ -312,16 +312,14 @@ const evasight: Scene = {
     const base = [0.5, 0.8, 0.3, 0.6, 0.9, 0.4, 0.7, 0.35, 0.55, 0.65]
     const bx = narrow ? 20 : 40
     const by = narrow ? 40 : 60
-    const bw = narrow ? w * 0.55 : w * 0.36
-    const bh = narrow ? 150 : h - 130
+    const bw = narrow ? w - 40 : w * 0.36 // full width on phones
+    const bh = narrow ? 110 : h - 130
     const pad = ease(seg(t, 3, 6.5))
     const barW = bw / 22
     const gap = barW * 0.6 + pad * barW * 0.7
 
-    // packet bars
-    const barTitle = narrow
-      ? t < 3 ? 'packet sizes' : 'attack: +pad +delay (ε)'
-      : t < 3 ? 'attack flow · packet sizes' : 'attack engine: +padding +delay (budget ε)'
+    // ── packet bars ──
+    const barTitle = t < 3 ? 'attack flow · packet sizes' : 'attack engine: +padding +delay (ε)'
     text(ctx, barTitle, bx, by - 24, t < 3 ? c.dim : c.accent, 10, 'left')
     ctx.globalAlpha = seg(t, 0, 1)
     for (let i = 0; i < n; i++) {
@@ -339,25 +337,52 @@ const evasight: Scene = {
     line(ctx, { x: bx, y: by + bh }, { x: bx + bw, y: by + bh }, c.dim)
     text(ctx, 'time →', bx + bw, by + bh + 14, c.dim, 9, 'right')
 
-    // IDS meter
-    const mx = narrow ? w * 0.78 : w * 0.47
-    const mw = 14
+    // ── IDS score (example flow) ──
     const s = t < 1 ? 0 : t < 2.5 ? 0.97 * ease(seg(t, 1, 2.5)) : t < 7 ? 0.97 : 0.97 - 0.56 * ease(seg(t, 7, 8.5))
-    text(ctx, 'IDS · XGBoost', mx + mw / 2, by - 24, c.dim, 10)
-    box(ctx, mx, by, mw, bh, c.dim)
-    const fillH = s * bh
-    ctx.fillStyle = s >= 0.5 ? c.red : c.accent
-    ctx.fillRect(mx + 2, by + bh - fillH, mw - 3, fillH)
-    const thY = by + bh * 0.5
-    line(ctx, { x: mx - 6, y: thY }, { x: mx + mw + 6, y: thY }, c.fg, 1, [2, 3])
-    text(ctx, '0.5', mx - 10, thY, c.dim, 9, 'right')
-    if (s > 0) text(ctx, s.toFixed(2), mx + mw + 6, by + bh - fillH, c.fg, 10, 'left')
-    if (t >= 1) text(ctx, s >= 0.5 ? 'MALICIOUS' : 'looks benign', mx + mw / 2, by + bh + 16, s >= 0.5 ? c.red : c.accent, 10, 'center', true)
-    if (t >= 7) text(ctx, 'example flow', mx + mw / 2, by + bh + 30, c.dim, 9)
+    const verdict = s >= 0.5 ? 'MALICIOUS' : 'looks benign'
+    const vColor = s >= 0.5 ? c.red : c.accent
 
-    // real results (below on narrow, right side on wide)
-    const tx = narrow ? 20 : w * 0.6
-    const ty = narrow ? by + bh + 60 : by - 24
+    let tx: number
+    let ty: number
+
+    if (narrow) {
+      // horizontal meter under the bars
+      const my = by + bh + 50
+      const mx = bx
+      const mwid = bw
+      const mh = 12
+      text(ctx, 'IDS · XGBoost score', mx, my - 14, c.dim, 10, 'left')
+      box(ctx, mx, my, mwid, mh, c.dim)
+      ctx.fillStyle = vColor === c.red ? c.red : c.accent
+      ctx.fillRect(mx + 2, my + 2, Math.max(0, s * mwid - 3), mh - 3)
+      const thX = mx + mwid * 0.5
+      line(ctx, { x: thX, y: my - 6 }, { x: thX, y: my + mh + 6 }, c.fg, 1, [2, 3])
+      text(ctx, '0.5', thX, my - 14, c.dim, 9)
+      if (s > 0) text(ctx, s.toFixed(2), mx + mwid, my - 14, c.fg, 10, 'right')
+      if (t >= 1) text(ctx, verdict, mx, my + mh + 16, vColor, 10, 'left', true)
+      if (t >= 7) text(ctx, 'example flow', mx + mwid, my + mh + 16, c.dim, 9, 'right')
+      tx = bx
+      ty = my + 62
+    } else {
+      // vertical meter beside the bars
+      const mx = w * 0.47
+      const mw = 14
+      text(ctx, 'IDS · XGBoost', mx + mw / 2, by - 24, c.dim, 10)
+      box(ctx, mx, by, mw, bh, c.dim)
+      const fillH = s * bh
+      ctx.fillStyle = vColor === c.red ? c.red : c.accent
+      ctx.fillRect(mx + 2, by + bh - fillH, mw - 3, fillH)
+      const thY = by + bh * 0.5
+      line(ctx, { x: mx - 6, y: thY }, { x: mx + mw + 6, y: thY }, c.fg, 1, [2, 3])
+      text(ctx, '0.5', mx - 10, thY, c.dim, 9, 'right')
+      if (s > 0) text(ctx, s.toFixed(2), mx + mw + 6, by + bh - fillH, c.fg, 10, 'left')
+      if (t >= 1) text(ctx, verdict, mx + mw / 2, by + bh + 16, vColor, 10, 'center', true)
+      if (t >= 7) text(ctx, 'example flow', mx + mw / 2, by + bh + 30, c.dim, 9)
+      tx = w * 0.6
+      ty = by - 24
+    }
+
+    // ── real results ──
     if (t >= 8.5) {
       text(ctx, 'real results · evasion at ε = 1.0', tx, ty, c.accent, 10, 'left')
       const rows: [string, string][] = [['CIC-IDS2017', '0.15%'], ['UNSW-NB15', '5.46%'], ['CSE-CIC-IDS2018', '0.04%']]
@@ -369,9 +394,9 @@ const evasight: Scene = {
       })
     }
 
-    // SHAP shift (illustrative)
+    // ── SHAP shift (illustrative) ──
     if (t >= 10.5) {
-      const sy = ty + 95
+      const sy = ty + (narrow ? 88 : 95)
       text(ctx, 'SHAP · before → after (illustrative)', tx, sy, c.dim, 10, 'left')
       const feats: [string, number, number][] = [
         ['pkt len mean', 0.9, 0.45],

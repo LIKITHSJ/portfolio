@@ -6,6 +6,9 @@ import { scenes } from '../lib/scenes'
 
 type Props = { project: Project; onClose: () => void }
 
+// closing always goes "back" one step, so the phone's Back button and Esc/✕/n behave the same
+const goBack = () => window.history.back()
+
 function Row({ k, v }: { k: string; v: string }) {
   return (
     <div>
@@ -21,9 +24,22 @@ export default function ProjectIdea({ project, onClose }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [caption, setCaption] = useState('')
 
+  // add a history entry when opened, so Back closes this window instead of leaving the site
+  useEffect(() => {
+    const st = window.history.state as { idea?: string } | null
+    if (st?.idea !== project.slug) window.history.pushState({ idea: project.slug }, '')
+  }, [project.slug])
+
+  // Back button (or goBack) → close
+  useEffect(() => {
+    const onPop = () => onClose()
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [onClose])
+
   const openRepo = () => {
     window.open(project.url, '_blank', 'noopener,noreferrer')
-    onClose()
+    goBack()
   }
 
   // keyboard: y / Enter = open, n / Esc = close
@@ -33,16 +49,16 @@ export default function ProjectIdea({ project, onClose }: Props) {
       const k = e.key.toLowerCase()
       if (k === 'escape' || k === 'n') {
         e.preventDefault()
-        onClose()
+        goBack()
       } else if (k === 'y' || k === 'enter') {
         e.preventDefault()
         window.open(project.url, '_blank', 'noopener,noreferrer')
-        onClose()
+        goBack()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [project.url, onClose])
+  }, [project.url])
 
   // story animation
   useEffect(() => {
@@ -106,7 +122,7 @@ export default function ProjectIdea({ project, onClose }: Props) {
   return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-2 backdrop-blur-sm sm:p-4"
-      onClick={onClose}
+      onClick={goBack}
       onPointerDown={stop}
       onPointerMove={stop}
       onWheel={stop}
@@ -120,7 +136,7 @@ export default function ProjectIdea({ project, onClose }: Props) {
       >
         <header className="flex items-center justify-between border-b border-line px-3 py-1 text-xs text-dim">
           <span className="truncate">[ ~/projects/{project.slug}/IDEA.md ]</span>
-          <button onClick={onClose} className="ml-2 shrink-0 hover:text-accent">
+          <button onClick={goBack} className="ml-2 shrink-0 hover:text-accent">
             esc ✕
           </button>
         </header>
@@ -169,7 +185,7 @@ export default function ProjectIdea({ project, onClose }: Props) {
             <button onClick={openRepo} className="border border-accent px-3 py-0.5 text-accent hover:bg-accent hover:text-bg">
               y
             </button>
-            <button onClick={onClose} className="border border-line px-3 py-0.5 text-dim hover:text-fg">
+            <button onClick={goBack} className="border border-line px-3 py-0.5 text-dim hover:text-fg">
               n
             </button>
           </span>
