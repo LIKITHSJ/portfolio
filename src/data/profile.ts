@@ -2,7 +2,7 @@ export const profile = {
   name: 'Likhith S J',
   role: 'B.Tech CSE @ Dayananda Sagar University (2022–2026)',
   focus: 'network security · IoT security · adversarial ML',
-  next: 'MSc Computer Science — Germany, 2027',
+  // next: 'MSc Computer Science — Germany, 2027', // add back after admission
   location: 'Bengaluru, India',
 }
 

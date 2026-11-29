@@ -64,7 +64,6 @@ export default function Terminal() {
           <span className="text-accent">{profile.name}</span>,
           profile.role,
           `focus: ${profile.focus}`,
-          `next:  ${profile.next}`,
           `loc:   ${profile.location}`,
         )
         break
