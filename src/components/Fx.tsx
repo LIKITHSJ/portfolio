@@ -3,7 +3,7 @@ import type { FxKind } from '../lib/bus'
 
 const rnd = () => Math.random()
 const nowMs = () => performance.now()
-const KANA = 'アイウエオカキクケコサシスセソタチツテトナニヌネノ0123456789abcdef'
+const KANA = 'ಅಆಇಈಉಊಎಏಐಒಓಔಕಖಗಘಚಛಜಝಟಠಡಢಣತಥದಧನಪಫಬಭಮಯರಲವಶಷಸಹಳ೦೧೨೩೪೫೬೭೮೯'
 const hex = (n: number) => Array.from({ length: n }, () => '0123456789abcdef'[Math.floor(rnd() * 16)]).join('')
 
 function hackLine(): string {
@@ -106,7 +106,7 @@ function FxLayer({ kind, onDone }: { kind: FxKind; onDone: () => void }) {
 
       if (kind === 'matrix') {
         const fs = 16
-        const cols = Math.ceil(w / fs)
+        const cols = Math.ceil(w / (fs * 1.4))
         if (drops.length !== cols) drops = Array.from({ length: cols }, () => -rnd() * 50)
         ctx.globalAlpha = 0.1
         ctx.fillStyle = bg
@@ -117,7 +117,7 @@ function FxLayer({ kind, onDone }: { kind: FxKind; onDone: () => void }) {
         for (let c = 0; c < cols; c++) {
           const y = drops[c] * fs
           ctx.fillStyle = rnd() < 0.1 ? fg : accent
-          ctx.fillText(KANA[Math.floor(rnd() * KANA.length)], c * fs, y)
+          ctx.fillText(KANA[Math.floor(rnd() * KANA.length)], c * fs * 1.4, y)
           drops[c] += 0.5 + (c % 3) * 0.15
           if (y > h && rnd() > 0.975) drops[c] = 0
         }
