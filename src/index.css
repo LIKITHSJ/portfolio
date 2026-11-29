@@ -17,6 +17,7 @@ body {
   background: var(--color-bg);
   color: var(--color-fg);
   font-family: var(--font-mono);
+  overflow-x: hidden;
 }
 .alarm-frame {
   position: fixed;

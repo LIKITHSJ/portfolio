@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { files } from '../data/files'
 import { links, profile, projects } from '../data/profile'
+import { openInEditor, runFx, type FxKind } from '../lib/bus'
 import { fetchGithub } from '../lib/github'
 
 const IS_TOUCH = window.matchMedia('(pointer: coarse)').matches
+
 type Line = { id: number; content: ReactNode }
 
 const PROMPT = 'likhith@portfolio:~$'
@@ -24,9 +27,9 @@ export default function Terminal() {
   const boxRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
-    useEffect(() => {
+  useEffect(() => {
     const box = boxRef.current
-    if (box) box.scrollTop = box.scrollHeight 
+    if (box) box.scrollTop = box.scrollHeight
   }, [lines])
 
   const print = (...contents: ReactNode[]) => {
@@ -42,7 +45,7 @@ export default function Terminal() {
     setHistory((h) => [...h, cmd])
     setHIndex(-1)
 
-    const [name, ...args] = cmd.split(/\s+/)
+    const [name, ...args] = cmd.replace(/^:\s*/, '').split(/\s+/)
     const arg = args.join(' ').replace(/\/$/, '')
 
     switch (name) {
@@ -50,11 +53,13 @@ export default function Terminal() {
         print(
           'available commands:',
           '  whoami            about me',
-          '  ls                list folders',
+          '  ls                list everything',
           '  ls projects/      list my projects',
-          '  cat <project>     project details',
           '  ls links/         where to find me',
+          '  cat <name>        print a file or project',
+          '  vim <file>        open a file in the editor',
           '  fetch [user]      github stats (default: me)',
+          '  matrix · hack · sl  just for fun',
           '  clear             clear the screen',
         )
         break
@@ -69,7 +74,12 @@ export default function Terminal() {
         break
 
       case 'ls':
-        if (arg === '') print('projects/  links/')
+        if (arg === '')
+          print(
+            <span>
+              <span className="text-accent">projects/  links/</span>  {files.map((f) => f.name).join('  ')}
+            </span>,
+          )
         else if (arg === 'projects')
           print(...projects.map((p) => <span><span className="text-accent">{p.slug.padEnd(14)}</span>{p.tag}</span>))
         else if (arg === 'links')
@@ -78,11 +88,26 @@ export default function Terminal() {
         break
 
       case 'cat': {
+        const f = files.find((x) => x.name === arg)
+        if (f) {
+          print(...f.content.split('\n').map((l) => l || ' '))
+          break
+        }
         const p = projects.find((x) => x.slug === arg)
-        if (!p) print(<span className="text-red-400">cat: {arg || '(missing name)'}: try ls projects/</span>)
+        if (!p) print(<span className="text-red-400">cat: {arg || '(missing name)'}: try ls</span>)
         else print(<span className="text-accent">{p.name}</span>, p.tag, p.detail, <A href={p.url}>{p.url}</A>)
         break
       }
+
+      case 'vim':
+      case 'vi':
+      case 'nvim':
+        if (!arg) print(<span className="text-dim">usage: vim &lt;file&gt; · files: {files.map((f) => f.name).join(', ')}</span>)
+        else if (files.some((f) => f.name === arg)) {
+          openInEditor(arg)
+          print(<span className="text-dim">opening {arg} in the editor →</span>)
+        } else print(<span className="text-red-400">vim: {arg}: no such file</span>)
+        break
 
       case 'fetch': {
         const user = args[0] || 'LIKITHSJ'
@@ -100,6 +125,13 @@ export default function Terminal() {
           .catch((e: Error) => print(<span className="text-red-400">fetch: {e.message}</span>))
         break
       }
+
+      case 'matrix':
+      case 'hack':
+      case 'sl':
+        runFx(name as FxKind)
+        print(<span className="text-dim">{name === 'sl' ? 'you meant ls, right? 🚂' : `running ${name}… (esc to exit)`}</span>)
+        break
 
       case 'clear':
         setLines([])
@@ -134,7 +166,7 @@ export default function Terminal() {
     }
   }
 
-    return (
+  return (
     <div ref={boxRef} className="h-full overflow-y-auto" onClick={() => inputRef.current?.focus()}>
       {lines.map((l) => (
         <div key={l.id} className="whitespace-pre-wrap leading-relaxed">{l.content}</div>
@@ -154,7 +186,7 @@ export default function Terminal() {
         />
       </div>
       <div className="mt-2 flex flex-wrap gap-2 lg:hidden">
-        {['help', 'whoami', 'ls projects/', 'ls links/', 'fetch', 'clear'].map((c) => (
+        {['help', 'whoami', 'ls', 'vim skills.md', 'fetch', 'hack', 'clear'].map((c) => (
           <button
             key={c}
             onClick={(e) => {
