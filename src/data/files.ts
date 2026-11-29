@@ -1,7 +1,8 @@
+import { themes } from '../lib/themes'
 export type VFile = { name: string; lang: 'vim' | 'md' | 'sh'; content: string }
 
 export const files: VFile[] = [
-  {
+    {
     name: 'likhithrc',
     lang: 'vim',
     content: `" ~/.likhithrc — click here · i to edit · Esc to stop · : for commands
@@ -13,7 +14,8 @@ set focus=network,iot,adversarial-ml
 set langs=python,typescript,c
 set editor=vim
 
-" try:  :colorscheme amber · :matrix · :hack · :sl`,
+" themes:  :colorscheme ${Object.keys(themes).join(' | ')}
+" fun:     :matrix · :hack · :sl`,
   },
   {
     name: 'skills.md',
