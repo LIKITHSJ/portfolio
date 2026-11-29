@@ -6,6 +6,7 @@ import { applyTheme, currentTheme, themes } from '../lib/themes'
 export type Mode = 'NORMAL' | 'INSERT' | 'COMMAND'
 
 const names = Object.keys(themes)
+const FUN: FxKind[] = ['matrix', 'hack', 'sl']
 const LINE_H = 24 // matches leading-6
 
 // ── syntax highlighting ──
@@ -402,7 +403,7 @@ export default function Editor({ mode, setMode }: Props) {
         )}
       </div>
 
-      {/* phones: tap to switch theme */}
+      {/* phones: themes row */}
       <div className="mt-2 flex flex-wrap gap-2 lg:hidden">
         {names.map((n) => (
           <button
@@ -411,6 +412,15 @@ export default function Editor({ mode, setMode }: Props) {
             className={`border px-2 py-0.5 text-xs ${n === theme ? 'border-accent text-accent' : 'border-line text-dim'}`}
           >
             {n}
+          </button>
+        ))}
+      </div>
+
+      {/* phones: fun row */}
+      <div className="mt-2 flex flex-wrap gap-2 lg:hidden">
+        {FUN.map((f) => (
+          <button key={f} onClick={() => runFx(f)} className="border border-line px-2 py-0.5 text-xs text-dim">
+            {f}
           </button>
         ))}
       </div>
