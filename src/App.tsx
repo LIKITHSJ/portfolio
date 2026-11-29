@@ -5,11 +5,14 @@ import Panel from './components/Panel'
 import ProjectWheel from './components/ProjectWheel'
 import StatusBar from './components/StatusBar'
 import Terminal from './components/Terminal'
+import Tracker, { type CamState } from './components/Tracker'
 import { useGithub } from './lib/github'
 
 export default function App() {
   const github = useGithub()
   const [mode, setMode] = useState<Mode>('NORMAL')
+  const [cam, setCam] = useState<CamState>('off')
+  const [alarm, setAlarm] = useState(false)
 
   return (
     <div className="flex min-h-full flex-col lg:h-full">
@@ -29,8 +32,8 @@ export default function App() {
         </div>
 
         <div className="grid gap-2 lg:min-h-0 lg:grid-rows-2">
-          <Panel title="tracker" className="h-[200px] lg:h-auto">
-            <p className="text-dim">// webcam + hand tracking</p>
+          <Panel title="tracker" className="h-[340px] lg:h-auto">
+            <Tracker onState={setCam} onAlarm={setAlarm} />
           </Panel>
           <Panel title="editor" className="h-[400px] lg:h-auto">
             <Editor mode={mode} setMode={setMode} />
@@ -38,7 +41,9 @@ export default function App() {
         </div>
       </div>
 
-      <StatusBar github={github} mode={mode} />
+      <StatusBar github={github} mode={mode} cam={cam} />
+
+      {alarm && <div className="alarm-frame" aria-hidden="true" />}
     </div>
   )
 }

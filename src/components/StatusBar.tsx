@@ -1,9 +1,10 @@
 import type { Mode } from './Editor'
+import type { CamState } from './Tracker'
 import type { GithubData } from '../lib/github'
 
-type Props = { github: GithubData | null; mode: Mode }
+type Props = { github: GithubData | null; mode: Mode; cam: CamState }
 
-export default function StatusBar({ github, mode }: Props) {
+export default function StatusBar({ github, mode, cam }: Props) {
   const v = (n?: number) => (n === undefined ? '--' : String(n))
   const badge = mode === 'INSERT' ? 'bg-fg' : mode === 'COMMAND' ? 'bg-dim' : 'bg-accent'
 
@@ -13,7 +14,7 @@ export default function StatusBar({ github, mode }: Props) {
     ['FOLLOWERS', v(github?.followers), true],
     ['COMMITS', v(github?.contributions), true],
     ['IDS', 'watching', false],
-    ['CAM', 'off', false],
+    ['CAM', cam, false],
   ]
 
   return (
@@ -21,7 +22,7 @@ export default function StatusBar({ github, mode }: Props) {
       <span className={`${badge} px-2 font-bold text-bg`}>{mode}</span>
       {items.map(([k, val, always]) => (
         <span key={k} className={always ? '' : 'hidden sm:inline'}>
-          {k} <span className="text-fg">{val}</span>
+          {k} <span className={k === 'CAM' && val === 'on' ? 'text-accent' : 'text-fg'}>{val}</span>
         </span>
       ))}
       <span className="ml-auto hidden sm:inline">likhith@portfolio</span>

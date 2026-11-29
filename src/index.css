@@ -18,3 +18,28 @@ body {
   color: var(--color-fg);
   font-family: var(--font-mono);
 }
+.alarm-frame {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  border: 4px solid #ff2d3d;
+  box-shadow: inset 0 0 60px rgba(255, 45, 61, 0.55);
+  animation: alarm 0.5s steps(2, jump-none) infinite;
+}
+
+@keyframes alarm {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.15;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alarm-frame {
+    animation: none;
+  }
+}
