@@ -5,6 +5,7 @@ import { ideas } from '../data/ideas'
 import { links, projects } from '../data/profile'
 import { useGithub } from '../lib/github'
 import { applyTheme, currentTheme, themes } from '../lib/themes'
+import Typewriter from './Typewriter'
 
 const EMAIL = 'likhi.javarappa@gmail.com'
 const GITHUB = links.find((l) => l.name === 'github')?.url ?? 'https://github.com/LIKITHSJ'
@@ -42,7 +43,9 @@ function SectionTitle({ n, title }: { n: string; title: string }) {
   return (
     <div className="mb-10">
       <p className="text-xs text-accent">// {n}</p>
-      <h2 className="mt-2 text-3xl font-bold text-fg">{title}</h2>
+      <h2 className="mt-2 text-3xl font-bold text-fg">
+        <Typewriter text={title} speed={45} />
+      </h2>
     </div>
   )
 }
@@ -101,8 +104,17 @@ export default function ProPage() {
         <section className="mx-auto grid max-w-6xl gap-12 px-6 pb-24 pt-16 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:pt-24">
           <div>
             <p className="text-xs text-accent">// hello, I'm</p>
-            <h1 className="mt-3 text-5xl font-bold tracking-tight text-fg sm:text-6xl">Likhith S J</h1>
-            <p className="mt-5 text-lg text-fg">Computer science engineer building secure networks and trustworthy ML.</p>
+            <h1 className="mt-3 text-5xl font-bold tracking-tight text-fg sm:text-6xl">
+              <Typewriter text="Likhith S J" speed={90} delay={300} />
+            </h1>
+            <p className="mt-5 text-lg text-fg">
+              <Typewriter
+                text="Computer science engineer building secure networks and trustworthy ML."
+                speed={28}
+                delay={1450}
+                keepCursor
+              />
+            </p>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-dim">
               B.Tech in Computer Science and Engineering from Dayananda Sagar University (CGPA 7.91, First Class with
               Distinction). I work on network and IoT security, and on intrusion detection that stays reliable under
@@ -293,7 +305,9 @@ export default function ProPage() {
         <section id="contact" className="scroll-mt-16 border-t border-line">
           <div className="mx-auto max-w-6xl px-6 py-24">
             <SectionTitle n="04" title="Contact" />
-            <p className="max-w-xl text-lg text-fg">Open to research assistant roles, internships and collaborations in security.</p>
+            <p className="max-w-xl text-lg text-fg">
+              <Typewriter text="Open to research assistant roles, internships and collaborations in security." speed={25} />
+            </p>
             <div className="mt-8 flex flex-wrap gap-3 text-sm">
               <a href={`mailto:${EMAIL}`} className="bg-accent px-4 py-2 font-bold text-bg hover:opacity-90">
                 {EMAIL}
