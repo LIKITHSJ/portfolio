@@ -1,11 +1,11 @@
 export type Theme = { bg: string; fg: string; dim: string; line: string; accent: string }
 
 export const themes: Record<string, Theme> = {
-  matrix:  { bg: '#050505', fg: '#d4d4d4', dim: '#6b6b6b', line: '#262626', accent: '#39ff88' },
-  amber:   { bg: '#0b0802', fg: '#f3e3c3', dim: '#8a7655', line: '#2e2414', accent: '#ffb000' },
-  ice:     { bg: '#03070c', fg: '#d6e4f0', dim: '#5f7487', line: '#16222e', accent: '#5cc8ff' },
-  crimson: { bg: '#080404', fg: '#ecd9d9', dim: '#7d5f5f', line: '#2a1616', accent: '#ff3b5c' },
-  paper:   { bg: '#f4f1ea', fg: '#1c1c1c', dim: '#7a746a', line: '#d8d2c4', accent: '#c2410c' },
+  matrix:  { bg: '#050505', fg: '#d4d4d4', dim: '#8b8b8b', line: '#262626', accent: '#39ff88' },
+  amber:   { bg: '#0b0802', fg: '#f3e3c3', dim: '#a38d68', line: '#2e2414', accent: '#ffb000' },
+  ice:     { bg: '#03070c', fg: '#d6e4f0', dim: '#7f95a8', line: '#16222e', accent: '#5cc8ff' },
+  crimson: { bg: '#080404', fg: '#ecd9d9', dim: '#9c7c7c', line: '#2a1616', accent: '#ff3b5c' },
+  paper:   { bg: '#f4f1ea', fg: '#1c1c1c', dim: '#5f5a52', line: '#d8d2c4', accent: '#c2410c' },
 }
 
 const KEY = 'colorscheme'

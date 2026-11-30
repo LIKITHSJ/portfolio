@@ -1,6 +1,9 @@
-import { useEffect, useState } from 'react'
-import Dashboard from './components/Dashboard'
+import { Suspense, lazy, useEffect, useState } from 'react'
+import { Analytics } from '@vercel/analytics/react'
 import ProPage from './components/ProPage'
+
+// dashboard code only downloads when someone opens terminal mode
+const Dashboard = lazy(() => import('./components/Dashboard'))
 
 const isTerminal = () => window.location.hash === '#terminal'
 
@@ -16,5 +19,16 @@ export default function App() {
     return () => window.removeEventListener('hashchange', on)
   }, [])
 
-  return terminal ? <Dashboard /> : <ProPage />
+  return (
+    <>
+      {terminal ? (
+        <Suspense fallback={<div className="p-6 text-sm text-accent">booting terminal mode…</div>}>
+          <Dashboard />
+        </Suspense>
+      ) : (
+        <ProPage />
+      )}
+      <Analytics />
+    </>
+  )
 }

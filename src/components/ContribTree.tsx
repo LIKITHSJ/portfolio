@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef } from 'react'
 import type { GithubData } from '../lib/github'
 
-
-const SEED = 1337          
-const LEADER_JITTER = 0.35 
-const SIDE_MIN = 0.45      
-const SIDE_RAND = 0.45    
-const GROW_MS = 3000       
+// ── tweak these to change the shape ──
+const SEED = 1337          // change for a different (but stable) tree
+const LEADER_JITTER = 0.35 // how much the main stem wobbles
+const SIDE_MIN = 0.45      // min angle of side branches (radians)
+const SIDE_RAND = 0.45     // extra random angle for side branches
+const GROW_MS = 3000       // grow animation length
 
 type TreeNode = {
   parent: number
@@ -113,14 +113,16 @@ export default function ContribTree({ github }: { github: GithubData | null }) {
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
+    // colours (re-read when the theme changes)
     let accent = '#39ff88'
-let dim = '#6b6b6b'
-const readColors = () => {
-  const css = getComputedStyle(document.documentElement)
-  accent = css.getPropertyValue('--color-accent').trim() || accent
-  dim = css.getPropertyValue('--color-dim').trim() || dim
-}
-readColors()
+    let dim = '#8b8b8b'
+    const readColors = () => {
+      const css = getComputedStyle(document.documentElement)
+      accent = css.getPropertyValue('--color-accent').trim() || accent
+      dim = css.getPropertyValue('--color-dim').trim() || dim
+    }
+    readColors()
+
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     const n = nodes.length
@@ -205,7 +207,18 @@ readColors()
       ctx.fillText(label, w - 2, h - 4)
     }
 
+    // pause drawing while the tree is off-screen (saves battery)
+    let visible = true
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting
+    })
+    io.observe(wrap)
+
     const tick = (now: number) => {
+      if (!visible) {
+        raf = requestAnimationFrame(tick) // off-screen: skip drawing, keep the loop alive
+        return
+      }
       if (!start) start = now
       const t = Math.min(1, (now - start) / GROW_MS)
       progress = 1 - Math.pow(1 - t, 3)
@@ -217,20 +230,21 @@ readColors()
     if (still) render()
     else raf = requestAnimationFrame(tick)
 
-   const ro = new ResizeObserver(render)
-ro.observe(wrap)
+    const ro = new ResizeObserver(render)
+    ro.observe(wrap)
 
-const onTheme = () => {
-  readColors()
-  render()
-}
-window.addEventListener('themechange', onTheme)
+    const onTheme = () => {
+      readColors()
+      render()
+    }
+    window.addEventListener('themechange', onTheme)
 
-return () => {
-  cancelAnimationFrame(raf)
-  ro.disconnect()
-  window.removeEventListener('themechange', onTheme)
-}
+    return () => {
+      cancelAnimationFrame(raf)
+      ro.disconnect()
+      io.disconnect()
+      window.removeEventListener('themechange', onTheme)
+    }
   }, [nodes, bounds, recent, dates])
 
   return (

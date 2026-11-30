@@ -26,8 +26,21 @@ type GhUser = {
     contributionCalendar: { totalContributions: number; weeks: { contributionDays: Day[] }[] }
   }
 }
-
+// simple per-IP rate limit: 20 requests / minute
+const hits = new Map<string, { n: number; t: number }>()
+function limited(ip: string) {
+  const now = Date.now()
+  const h = hits.get(ip)
+  if (!h || now - h.t > 60_000) {
+    hits.set(ip, { n: 1, t: now })
+    return false
+  }
+  h.n++
+  return h.n > 20
+}
 export async function GET(request: Request) {
+  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
+  if (limited(ip)) return Response.json({ error: 'too many requests' }, { status: 429 })
   const token = process.env.GITHUB_TOKEN
   if (!token) return Response.json({ error: 'GITHUB_TOKEN missing' }, { status: 500 })
 
