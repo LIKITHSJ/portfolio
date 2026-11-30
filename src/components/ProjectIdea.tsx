@@ -32,7 +32,9 @@ export default function ProjectIdea({ project, onClose }: Props) {
 
   // Back button (or goBack) → close
   useEffect(() => {
-    const onPop = () => onClose()
+    const onPop = (e: PopStateEvent) => {
+      if ((e.state as { idea?: string } | null)?.idea !== project.slug) onClose()
+    }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [onClose])
